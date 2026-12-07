@@ -1314,6 +1314,13 @@ def _interpolation_years(year) -> tuple[int, int] | None:
 
 def _zone_subset(zone_names: list[str], zoning_id: int) -> sqlalchemy.Select:
     """Query which returns the subset of zones."""
+    result_system_id = ntem_constants.ZoningSystems.NTEM_ZONE.id
+    if zoning_id == result_system_id:
+        return sqlalchemy.select(structure.Zones.id).where(
+            structure.Zones.zone_type_id == zoning_id,
+            structure.Zones.name.in_(zone_names),
+        )
+
     return (
         sqlalchemy.select(structure.GeoLookup.from_zone_id)
         .join(
@@ -1323,8 +1330,9 @@ def _zone_subset(zone_names: list[str], zoning_id: int) -> sqlalchemy.Select:
             isouter=True,
         )
         .where(
-            (structure.Zones.name.in_(zone_names))
-            & (structure.Zones.zone_type_id == zoning_id)
+            structure.GeoLookup.from_zone_type_id == result_system_id,
+            structure.Zones.name.in_(zone_names),
+            structure.Zones.zone_type_id == zoning_id,
         )
     )
 
